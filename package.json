@@ -1,0 +1,21 @@
+{
+  "name": "expensplitter",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "login": "clasp login",
+    "create": "clasp create --title \"Expense Splitter\" --type sheets --rootDir ./",
+    "push": "clasp push && echo \"\\n✅ Deployed! Master Sheet: https://docs.google.com/spreadsheets/d/$(grep -o '\"parentId\": *\"[^\"]*\"' .clasp.json | cut -d '\"' -f 4)\"",
+    "pull": "clasp pull",
+    "watch": "clasp push --watch",
+    "test": "node test_logic.js"
+  },
+  "keywords": [],
+  "author": "Ravi",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "@google/clasp": "^3.1.3"
+  }
+}

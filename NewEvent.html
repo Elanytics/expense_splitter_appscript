@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <base target="_top">
+    <link rel="stylesheet" href="https://ssl.gstatic.com/docs/script/css/add-ons1.css">
+    <style>
+        .block {
+            display: block;
+            margin-bottom: 12px;
+        }
+
+        label {
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <div style="padding: 10px;">
+        <form id="newEventForm">
+            <div class="block">
+                <label for="eventName">Event / Trip Name</label>
+                <input type="text" id="eventName" name="eventName" placeholder="e.g. Vegas Trip 2025" required
+                    style="width: 100%">
+            </div>
+
+            <div class="block">
+                <label for="emails">Share with (Emails)</label>
+                <p class="secondary" style="margin-top:0">Comma separated list of friends to give Edit access.</p>
+                <textarea id="emails" name="emails" rows="3" placeholder="bob@example.com, alice@gmail.com"
+                    style="width: 100%"></textarea>
+            </div>
+
+            <div class="block" style="text-align: right; margin-top: 20px;">
+                <button class="action" id="createBtn">Create & Share</button>
+            </div>
+        </form>
+        <div id="result" style="margin-top: 10px; color: green;"></div>
+        <div id="error" style="margin-top: 10px; color: red;"></div>
+    </div>
+
+    <script>
+        document.getElementById('createBtn').addEventListener('click', function (e) {
+            e.preventDefault();
+            const btn = this;
+            btn.disabled = true;
+            btn.textContent = 'Creating...';
+
+            const name = document.getElementById('eventName').value;
+            const emails = document.getElementById('emails').value;
+
+            if (!name) {
+                showError('Please enter an event name.');
+                btn.disabled = false;
+                btn.textContent = 'Create & Share';
+                return;
+            }
+
+            google.script.run
+                .withSuccessHandler(function (url) {
+                    document.getElementById('result').innerHTML = 'Success! <a href="' + url + '" target="_blank">Open New Sheet</a>';
+                    btn.textContent = 'Done';
+                })
+                .withFailureHandler(function (err) {
+                    showError(err.message);
+                    btn.disabled = false;
+                    btn.textContent = 'Create & Share';
+                })
+                .createNewEvent({ eventName: name, emails: emails });
+        });
+
+        function showError(msg) {
+            document.getElementById('error').textContent = msg;
+        }
+    </script>
+</body>
+
+</html>

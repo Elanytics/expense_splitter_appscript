@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <base target="_top">
+  <link rel="stylesheet" href="https://ssl.gstatic.com/docs/script/css/add-ons1.css">
+  <style>
+    .branding-below {
+      bottom: 56px;
+      top: 0;
+    }
+
+    .block {
+      display: block;
+      margin-bottom: 12px;
+    }
+
+    label {
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="sidebar branding-below">
+    <form id="expenseForm">
+      <div class="block">
+        <label for="date">Date</label>
+        <input type="date" id="date" name="date" required style="width: 100%">
+      </div>
+
+      <div class="block">
+        <label for="merchant">Merchant</label>
+        <input type="text" id="merchant" name="merchant" placeholder="e.g. Uber" required style="width: 100%">
+      </div>
+
+      <div class="block">
+        <label for="cost">Cost</label>
+        <input type="number" id="cost" name="cost" step="0.01" required style="width: 100%">
+      </div>
+
+      <div class="block">
+        <label for="category">Category</label>
+        <select id="category" name="category" style="width: 100%">
+          <option value="" disabled selected>Select Category</option>
+          <option value="Food">Food</option>
+          <option value="Entertainment">Entertainment</option>
+          <option value="Hotel">Hotel</option>
+          <option value="Grocery">Grocery</option>
+          <option value="Shopping">Shopping</option>
+          <option value="Gas">Gas</option>
+          <option value="Rideshare">Rideshare</option>
+          <option value="Gifts">Gifts</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+
+      <div class="block">
+        <label for="paidBy">Paid By</label>
+        <select id="paidBy" name="paidBy" required style="width: 100%">
+          <option value="" disabled selected>Loading...</option>
+        </select>
+      </div>
+
+      <div class="block">
+        <label>Split Among</label>
+        <div id="splitContainer">
+          <!-- Checkboxes go here -->
+          <p class="secondary">Loading people...</p>
+        </div>
+      </div>
+
+      <div class="block" style="text-align: center; margin-top: 20px;">
+        <button class="action" id="submitBtn">Add Expense</button>
+      </div>
+    </form>
+    <div id="result" style="margin-top: 10px; color: green; text-align: center;"></div>
+    <div id="error" style="margin-top: 10px; color: red; text-align: center;"></div>
+  </div>
+
+  <script>
+    // Initial Load
+    window.onload = function () {
+      // Set date to today
+      document.getElementById('date').valueAsDate = new Date();
+
+      // Load people
+      google.script.run
+        .withSuccessHandler(populatePeople)
+        .withFailureHandler(showError)
+        .getPeople();
+    };
+
+    function populatePeople(people) {
+      const select = document.getElementById('paidBy');
+      const container = document.getElementById('splitContainer');
+
+      // Clear logic
+      select.innerHTML = '<option value="" disabled selected>Select Payer</option>';
+      container.innerHTML = '';
+
+      if (!people || people.length === 0) {
+        container.innerHTML = '<em>No people found in "People" sheet.</em>';
+        return;
+      }
+
+      people.forEach(function (person) {
+        // Dropdown
+        const option = document.createElement('option');
+        option.value = person;
+        option.text = person;
+        select.appendChild(option);
+
+        // Checkboxes
+        const div = document.createElement('div');
+        const check = document.createElement('input');
+        check.type = 'checkbox';
+        check.id = 'check_' + person;
+        check.name = 'splitBetween';
+        check.value = person;
+        check.checked = true; // default to check all
+
+        const label = document.createElement('label');
+        label.htmlFor = 'check_' + person;
+        label.style.fontWeight = 'normal';
+        label.style.marginLeft = '8px';
+        label.textContent = person;
+
+        div.appendChild(check);
+        div.appendChild(label);
+        container.appendChild(div);
+      });
+    }
+
+    document.getElementById('submitBtn').addEventListener('click', function (e) {
+      e.preventDefault();
+      const btn = this;
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      const form = document.getElementById('expenseForm');
+
+      // Gather Checkboxes manually
+      const checkboxes = document.querySelectorAll('input[name="splitBetween"]:checked');
+      const splitList = Array.from(checkboxes).map(cb => cb.value);
+
+      if (splitList.length === 0) {
+        showError('Please select at least one person to split with.');
+        btn.disabled = false;
+        btn.textContent = 'Add Expense';
+        return;
+      }
+
+      const data = {
+        date: form.date.value,
+        merchant: form.merchant.value,
+        cost: form.cost.value,
+        category: form.category.value,
+        paidBy: form.paidBy.value,
+        splitBetween: splitList
+      };
+
+      google.script.run
+        .withSuccessHandler(function () {
+          document.getElementById('result').textContent = 'Saved!';
+          form.reset();
+          // Reset Date
+          document.getElementById('date').valueAsDate = new Date();
+          // Reset checkboxes to checked?
+          const allChecks = document.querySelectorAll('input[name="splitBetween"]');
+          allChecks.forEach(cb => cb.checked = true);
+
+          setTimeout(() => document.getElementById('result').textContent = '', 3000);
+          btn.disabled = false;
+          btn.textContent = 'Add Expense';
+        })
+        .withFailureHandler(function (err) {
+          showError(err.message);
+          btn.disabled = false;
+          btn.textContent = 'Add Expense';
+        })
+        .addExpense(data);
+    });
+
+    function showError(msg) {
+      document.getElementById('error').textContent = msg;
+    }
+  </script>
+</body>
+
+</html>

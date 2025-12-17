@@ -1,0 +1,12 @@
+# Dependencies
+node_modules/
+
+# OS
+.DS_Store
+
+# User-specific Clasp settings (credentials)
+.clasprc.json
+.auth.json
+
+# Logs
+npm-debug.log
